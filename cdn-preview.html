@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDN Asset Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #202531;
+      --text: #f4f7fb;
+      --muted: #aab4c3;
+      --border: #313849;
+      --ok: #17c964;
+      --bad: #f31260;
+      --accent: #4f8cff;
+      --shadow: 0 8px 24px rgba(0,0,0,0.22);
+    }
+
+    body.light-ui {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --panel-2: #f2f5fa;
+      --text: #162033;
+      --muted: #5d6b84;
+      --border: #d9e1ee;
+      --shadow: 0 8px 24px rgba(17,24,39,0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 32px;
+      line-height: 1.1;
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 280px;
+    }
+
+    label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+    }
+
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .toggle {
+      display: inline-flex;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .toggle button {
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 10px;
+    }
+
+    .toggle button.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    .summary {
+      margin: 24px 0 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 420px;
+    }
+
+    .preview-shell {
+      position: relative;
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.06) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.06) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.06) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.06) 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0px;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-shell.mode-dark {
+      background-color: #0b0d12;
+    }
+
+    .preview-shell.mode-light {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, rgba(15,17,21,0.06) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(15,17,21,0.06) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(15,17,21,0.06) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(15,17,21,0.06) 75%);
+    }
+
+    img.asset {
+      max-width: 100%;
+      max-height: 180px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .broken {
+      display: none;
+      width: 100%;
+      max-width: 220px;
+      min-height: 150px;
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      padding: 18px;
+      font-weight: 700;
+      line-height: 1.4;
+      background: rgba(0,0,0,0.06);
+    }
+
+    .meta {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .status {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status.ok { color: var(--ok); }
+    .status.bad { color: var(--bad); }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      flex: 0 0 auto;
+    }
+
+    .url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      word-break: break-all;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: auto;
+    }
+
+    .empty {
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      background: var(--panel);
+    }
+
+    .tiny {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 720px) {
+      .wrap { padding: 18px; }
+      h1 { font-size: 28px; }
+      .controls { width: 100%; }
+      .field { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>CDN Asset Dashboard</h1>
+        <p class="sub">Broadcast logo and DTC icon validator for QA and PROD CDN assets in dark and light mode.</p>
+      </div>
+      <div class="controls">
+        <div class="field">
+          <label for="assetInput">Asset name</label>
+          <input id="assetInput" type="text" placeholder="Enter asset name, e.g. nbcsn" value="nbcsn" />
+          <div class="tiny">Input only the asset name. The app builds each CDN URL automatically.</div>
+        </div>
+        <button id="validateBtn">Validate asset</button>
+        <button id="refreshAllBtn" class="secondary">Refresh all</button>
+        <div>
+          <label>Environment</label>
+          <div class="toggle" role="tablist" aria-label="QA or PROD environment toggle">
+            <button id="prodBtn" class="active" type="button">PROD</button>
+            <button id="qaBtn" type="button">QA</button>
+          </div>
+        </div>
+        <div>
+          <label>Mode</label>
+          <div class="toggle" role="tablist" aria-label="Light or dark mode toggle">
+            <button id="darkBtn" class="active" type="button">Dark</button>
+            <button id="lightBtn" type="button">Light</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary" id="summary"></div>
+    <div id="cards" class="grid"></div>
+  </div>
+
+  <script>
+    const variants = [
+      { key: 'base-svg', title: 'Base SVG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/${asset}.svg` },
+      { key: '40h-svg', title: '40h SVG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/40h/${asset}.svg` },
+      { key: '40h-png', title: '40h PNG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/40h/${asset}.png` },
+      { key: '120h-svg', title: '120h SVG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/120h/${asset}.svg` },
+      { key: '120h-png', title: '120h PNG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/120h/${asset}.png` },
+      { key: '512x512-png', title: '512x512 PNG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/512x512/${asset}.png` },
+      { key: 'dtc-16x9-svg', title: 'DTC Icons 16x9 SVG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/dtc-icons/16x9/${asset}.svg` },
+      { key: 'dtc-16x9-png', title: 'DTC Icons 16x9 PNG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/dtc-icons/16x9/${asset}.png` },
+      { key: 'dtc-square-svg', title: 'DTC Icons Square SVG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/dtc-icons/square/${asset}.svg` },
+      { key: 'dtc-square-png', title: 'DTC Icons Square PNG', path: (asset, mode) => `${environments[currentEnvironment]}/${mode}/dtc-icons/square/${asset}.png` }
+    ];
+
+    const environments = {
+      PROD: 'https://cdn.nba.com/logos/nba/broadcast_logos',
+      QA: 'https://cdn-qa.nba.com/logos/nba/broadcast_logos'
+    };
+
+    let currentMode = 'D';
+    let currentEnvironment = 'PROD';
+    let currentAsset = 'nbcsn';
+    let cacheToken = Date.now();
+
+    const assetInput = document.getElementById('assetInput');
+    const validateBtn = document.getElementById('validateBtn');
+    const refreshAllBtn = document.getElementById('refreshAllBtn');
+    const prodBtn = document.getElementById('prodBtn');
+    const qaBtn = document.getElementById('qaBtn');
+    const darkBtn = document.getElementById('darkBtn');
+    const lightBtn = document.getElementById('lightBtn');
+    const cards = document.getElementById('cards');
+    const summary = document.getElementById('summary');
+
+    function sanitizeAssetName(value) {
+      return value.trim().replace(/^\/+|\/+$/g, '').replace(/\.(svg|png)$/i, '');
+    }
+
+    function setEnvironment(environment) {
+      currentEnvironment = environment;
+      prodBtn.classList.toggle('active', environment === 'PROD');
+      qaBtn.classList.toggle('active', environment === 'QA');
+      render();
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      darkBtn.classList.toggle('active', mode === 'D');
+      lightBtn.classList.toggle('active', mode === 'L');
+      document.body.classList.toggle('light-ui', mode === 'L');
+      render();
+    }
+
+    function withCacheBust(url, token = cacheToken) {
+      const divider = url.includes('?') ? '&' : '?';
+      return `${url}${divider}cb=${token}`;
+    }
+
+    function setSummary() {
+      const asset = currentAsset || '—';
+      summary.innerHTML = '';
+      const pills = [
+        `Asset: <strong>${asset}</strong>`,
+        `Environment: <strong>${currentEnvironment}</strong>`,
+        `Mode: <strong>${currentMode === 'D' ? 'Dark' : 'Light'}</strong>`,
+        `Base URL: <strong>${environments[currentEnvironment]}</strong>`,
+        `Folder: <strong>broadcast_logos/${currentMode}</strong>`,
+        `Includes: <strong>core broadcast + dtc-icons</strong>`,
+        `Variants: <strong>${variants.length}</strong>`
+      ];
+
+      pills.forEach(text => {
+        const el = document.createElement('div');
+        el.className = 'pill';
+        el.innerHTML = text;
+        summary.appendChild(el);
+      });
+    }
+
+    function createCard(variant) {
+      const asset = currentAsset;
+      const rawUrl = variant.path(asset, currentMode);
+      const displayUrl = rawUrl;
+      const src = withCacheBust(rawUrl);
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="preview-shell ${currentMode === 'D' ? 'mode-dark' : 'mode-light'}">
+          <img class="asset" alt="${variant.title} preview for ${asset}" />
+          <div class="broken">Broken image state<br />Asset failed to load</div>
+        </div>
+        <div class="meta">
+          <h2 class="title">${currentEnvironment} · ${variant.title}</h2>
+          <div class="status"><span class="dot"></span><span class="status-text">Checking…</span></div>
+          <div class="url">${displayUrl}</div>
+          <div class="actions">
+            <button class="secondary uncache-btn" type="button">Uncache</button>
+            <button class="secondary copy-btn" type="button">Copy URL</button>
+          </div>
+        </div>
+      `;
+
+      const img = card.querySelector('img.asset');
+      const broken = card.querySelector('.broken');
+      const status = card.querySelector('.status');
+      const statusText = card.querySelector('.status-text');
+      const uncacheBtn = card.querySelector('.uncache-btn');
+      const copyBtn = card.querySelector('.copy-btn');
+
+      function setPass() {
+        img.style.display = 'block';
+        broken.style.display = 'none';
+        status.classList.remove('bad');
+        status.classList.add('ok');
+        statusText.textContent = 'Pass — file exists and rendered successfully';
+      }
+
+      function setFail() {
+        img.style.display = 'none';
+        broken.style.display = 'flex';
+        status.classList.remove('ok');
+        status.classList.add('bad');
+        statusText.textContent = 'Fail — file missing or not renderable';
+      }
+
+      function load(token = Date.now()) {
+        status.classList.remove('ok', 'bad');
+        statusText.textContent = 'Checking…';
+        broken.style.display = 'none';
+        img.style.display = 'block';
+        img.onload = () => setPass();
+        img.onerror = () => setFail();
+        img.src = withCacheBust(rawUrl, token);
+      }
+
+      uncacheBtn.addEventListener('click', () => {
+        load(Date.now());
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(displayUrl);
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { copyBtn.textContent = 'Copy URL'; }, 1200);
+        } catch {
+          copyBtn.textContent = 'Copy failed';
+          setTimeout(() => { copyBtn.textContent = 'Copy URL'; }, 1200);
+        }
+      });
+
+      load(cacheToken);
+      return card;
+    }
+
+    function renderEmpty() {
+      cards.innerHTML = '<div class="empty">Enter an asset name and click <strong>Validate asset</strong>.</div>';
+    }
+
+    function render() {
+      currentAsset = sanitizeAssetName(assetInput.value);
+      setSummary();
+      if (!currentAsset) {
+        renderEmpty();
+        return;
+      }
+      cards.innerHTML = '';
+      variants.forEach(variant => cards.appendChild(createCard(variant)));
+    }
+
+    validateBtn.addEventListener('click', () => {
+      cacheToken = Date.now();
+      render();
+    });
+
+    refreshAllBtn.addEventListener('click', () => {
+      cacheToken = Date.now();
+      render();
+    });
+
+    assetInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        cacheToken = Date.now();
+        render();
+      }
+    });
+
+    prodBtn.addEventListener('click', () => setEnvironment('PROD'));
+    qaBtn.addEventListener('click', () => setEnvironment('QA'));
+    darkBtn.addEventListener('click', () => setMode('D'));
+    lightBtn.addEventListener('click', () => setMode('L'));
+
+    render();
+  </script>
+</body>
+</html>
