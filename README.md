@@ -1,0 +1,1 @@
+This tool allows users to search assets on QA and Prod to validate the sizes and status and identify the urls for each.  this is part of a tool library that will grow to feature asset types served from the CDN.
